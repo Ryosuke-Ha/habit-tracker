@@ -23,7 +23,6 @@ assignees: ''
 ## 影響範囲
 - [ ] Frontend
 - [ ] Backend
-- [ ] Mobile
 - [ ] DB
 
 ## 優先度

@@ -9,7 +9,7 @@ from sqlalchemy import text
 import models
 from database import SessionLocal, engine, get_db
 from domain.exceptions import DomainError
-from routers import ai_analysis, coaching, habits, monthly_reviews, notifications, persistent_todos, reviews, scheduled_todos, settings, subtasks, templates
+from routers import ai_analysis, coaching, habits, monthly_reviews, persistent_todos, reviews, scheduled_todos, settings, subtasks, templates
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -35,7 +35,6 @@ app.include_router(scheduled_todos.router)
 app.include_router(subtasks.router)
 app.include_router(settings.router)
 app.include_router(coaching.router)
-app.include_router(notifications.router)
 
 
 @app.exception_handler(DomainError)

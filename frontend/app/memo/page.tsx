@@ -19,10 +19,6 @@ interface ScheduledTodo {
   completed_at: string | null;
   created_at: string;
   updated_at: string;
-  notification_offset_1: string | null;
-  notification_offset_2: string | null;
-  notification_sent_1: boolean;
-  notification_sent_2: boolean;
   // API-computed fields
   is_overdue: boolean;
   is_today: boolean;
@@ -36,20 +32,6 @@ interface SubTask {
   title: string;
   is_completed: boolean;
   order: number;
-}
-
-const NOTIFICATION_OPTIONS: { value: string | null; label: string; requiresTime: boolean }[] = [
-  { value: null, label: "なし", requiresTime: false },
-  { value: "on_time", label: "設定時刻", requiresTime: true },
-  { value: "30min_before", label: "30分前", requiresTime: true },
-  { value: "1hour_before", label: "1時間前", requiresTime: true },
-  { value: "2hour_before", label: "2時間前", requiresTime: true },
-  { value: "1day_before", label: "1日前", requiresTime: false },
-  { value: "2day_before", label: "2日前", requiresTime: false },
-];
-
-function notificationLabel(offset: string | null): string {
-  return NOTIFICATION_OPTIONS.find((o) => o.value === offset)?.label ?? "なし";
 }
 
 function generateTimeOptions(): string[] {
@@ -146,8 +128,6 @@ export default function MemoPage() {
   const [modalDate, setModalDate] = useState(getTodayStr());
   const [modalTime, setModalTime] = useState("");
   const [modalLocation, setModalLocation] = useState("");
-  const [modalNotif1, setModalNotif1] = useState<string | null>(null);
-  const [modalNotif2, setModalNotif2] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -162,8 +142,6 @@ export default function MemoPage() {
     setModalDate(getTodayStr());
     setModalTime(getDefaultTime());
     setModalLocation("");
-    setModalNotif1(null);
-    setModalNotif2(null);
     setModalOpen(true);
   }
 
@@ -173,26 +151,12 @@ export default function MemoPage() {
     setModalDate(todo.scheduled_date);
     setModalTime(todo.scheduled_time ?? getDefaultTime());
     setModalLocation(todo.location ?? "");
-    setModalNotif1(todo.notification_offset_1);
-    setModalNotif2(todo.notification_offset_2);
     setModalOpen(true);
   }
 
   function closeModal() {
     setModalOpen(false);
     setEditingId(null);
-  }
-
-  // When time is cleared, reset time-dependent notification options
-  function handleModalTimeChange(val: string) {
-    setModalTime(val);
-    if (!val) {
-      const timeBasedValues = new Set(
-        NOTIFICATION_OPTIONS.filter((o) => o.requiresTime).map((o) => o.value)
-      );
-      if (timeBasedValues.has(modalNotif1)) setModalNotif1(null);
-      if (timeBasedValues.has(modalNotif2)) setModalNotif2(null);
-    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -205,8 +169,6 @@ export default function MemoPage() {
       scheduled_date: modalDate,
       scheduled_time: modalTime || null,
       location: modalLocation.trim() || "",
-      notification_offset_1: modalNotif1,
-      notification_offset_2: modalNotif2,
     };
 
     setIsSubmitting(true);
@@ -365,23 +327,6 @@ export default function MemoPage() {
     return d.toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" });
   }
 
-  function renderNotificationBadge(todo: ScheduledTodo) {
-    const labels: string[] = [];
-    if (todo.notification_offset_1) labels.push(notificationLabel(todo.notification_offset_1));
-    if (todo.notification_offset_2) labels.push(notificationLabel(todo.notification_offset_2));
-    if (labels.length === 0) return null;
-
-    const allSent =
-      (!todo.notification_offset_1 || todo.notification_sent_1) &&
-      (!todo.notification_offset_2 || todo.notification_sent_2);
-
-    return (
-      <span className={`text-xs flex items-center gap-1 ${allSent ? "opacity-50" : ""}`}>
-        🔔 {labels.join(" / ")}
-      </span>
-    );
-  }
-
   function renderTodoItem(todo: ScheduledTodo) {
     const isExpanded = !!expandedIds[todo.id];
     const subtasks = subtasksMap[todo.id] ?? [];
@@ -427,7 +372,6 @@ export default function MemoPage() {
                 </span>
               )}
             </div>
-            {renderNotificationBadge(todo)}
           </div>
           {!todo.is_completed && (
             <button
@@ -522,7 +466,6 @@ export default function MemoPage() {
 
   if (status === "loading" || isLoading) return <SkeletonMemoPage />;
 
-  const hasTime = !!modalTime;
 
   return (
     <>
@@ -566,7 +509,7 @@ export default function MemoPage() {
                   <label className="block text-xs font-medium text-gray-600 mb-1">時間（任意）</label>
                   <select
                     value={modalTime}
-                    onChange={(e) => handleModalTimeChange(e.target.value)}
+                    onChange={(e) => setModalTime(e.target.value)}
                     className="w-full border border-gray-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-purple-300"
                   >
                     <option value="">未設定</option>
@@ -582,59 +525,6 @@ export default function MemoPage() {
                     placeholder="例: オフィス"
                     className="w-full border border-gray-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-purple-300"
                   />
-                </div>
-              </div>
-              {/* Notification settings */}
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">通知設定</label>
-                <div className="flex flex-col gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-400 mb-1">通知1</label>
-                    <select
-                      value={modalNotif1 ?? ""}
-                      onChange={(e) => {
-                        const val = e.target.value === "" ? null : e.target.value;
-                        setModalNotif1(val);
-                        if (val === null) setModalNotif2(null);
-                      }}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-purple-300"
-                    >
-                      {NOTIFICATION_OPTIONS.map((opt) => (
-                        <option
-                          key={opt.value ?? "__null__"}
-                          value={opt.value ?? ""}
-                          disabled={!!(opt.requiresTime && !hasTime)}
-                        >
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-400 mb-1">通知2</label>
-                    <select
-                      value={modalNotif2 ?? ""}
-                      onChange={(e) => {
-                        const val = e.target.value === "" ? null : e.target.value;
-                        setModalNotif2(val);
-                      }}
-                      disabled={modalNotif1 === null}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-purple-300 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed"
-                    >
-                      {NOTIFICATION_OPTIONS.map((opt) => (
-                        <option
-                          key={opt.value ?? "__null__"}
-                          value={opt.value ?? ""}
-                          disabled={
-                            (opt.requiresTime && !hasTime) ||
-                            (opt.value !== null && opt.value === modalNotif1)
-                          }
-                        >
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                 </div>
               </div>
               <div className="flex gap-2 mt-1">

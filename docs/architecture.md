@@ -17,7 +17,7 @@ habit-tracker is a full-stack web application for daily habit management, built 
 
 ```mermaid
 graph TB
-    User["User<br/>(Browser / Mobile)"]
+    User["User<br/>(Browser)"]
     SlackUser["User<br/>(Slack)"]
 
     subgraph Vercel["Vercel"]
@@ -429,9 +429,6 @@ flowchart TD
 ---
 
 ## 9. Future Considerations
-
-### Mobile App (React Native)
-The REST API is already mobile-friendly. A React Native client could reuse the same API endpoints with token-based auth — the main work would be replicating the hybrid `useSetting` storage logic using `AsyncStorage`.
 
 ### Apple Watch Support
 A WatchOS companion app could surface the daily TODO list and allow simple check-off interactions. The backend would need a lightweight summary endpoint returning only today's incomplete items.

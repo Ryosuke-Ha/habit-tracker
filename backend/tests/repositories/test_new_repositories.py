@@ -180,13 +180,6 @@ class TestScheduledTodoRepository:
         result = repo.find_by_id_and_user(todo_id=1, user_id="wrong@example.com")
         assert result is None
 
-    def test_find_pending_notifications(self):
-        self._make_query_mock([])
-
-        repo = ScheduledTodoRepository(self.mock_db)
-        result = repo.find_pending_notifications(user_id="user@example.com")
-        assert result == []
-
 
 class TestPersistentTodoRepository:
     def setup_method(self):

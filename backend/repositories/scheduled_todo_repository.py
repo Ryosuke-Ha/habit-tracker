@@ -1,7 +1,6 @@
 from datetime import date
 from typing import List, Optional
 
-from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
 from models import ScheduledTodo
@@ -55,23 +54,3 @@ class ScheduledTodoRepository(BaseRepository[ScheduledTodo]):
             ScheduledTodo.id == todo_id,
             ScheduledTodo.user_id == user_id,
         ).first()
-
-    def find_pending_notifications(self, user_id: str) -> List[ScheduledTodo]:
-        """
-        通知が設定されているが未送信の未完了Todoを取得。
-        通知チェック処理で使用する。
-        """
-        return self._db.query(ScheduledTodo).filter(
-            ScheduledTodo.user_id == user_id,
-            ScheduledTodo.is_completed == False,  # noqa: E712
-            or_(
-                and_(
-                    ScheduledTodo.notification_offset_1.isnot(None),
-                    ScheduledTodo.notification_sent_1 == False,  # noqa: E712
-                ),
-                and_(
-                    ScheduledTodo.notification_offset_2.isnot(None),
-                    ScheduledTodo.notification_sent_2 == False,  # noqa: E712
-                ),
-            ),
-        ).all()
