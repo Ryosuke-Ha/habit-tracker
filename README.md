@@ -55,7 +55,7 @@ No public demo — the app holds personal habit data.
 | Backend | FastAPI (Python 3.12), SQLAlchemy, Alembic |
 | Database | PostgreSQL (Supabase) |
 | Auth | NextAuth.js (Google OAuth) |
-| Infrastructure | Vercel (Frontend + Backend, serverless) · Railway (MCP server) |
+| Infrastructure | Vercel (Frontend, Backend, MCP server — all serverless) |
 | AI | Anthropic Claude API |
 | MCP | habit-tracker-mcp (separate repository) |
 
@@ -128,7 +128,7 @@ everywhere — business logic lives in the API, not in the client.
 
 ### 2. MCP in a separate repository
 
-`habit-tracker-mcp` is a standalone TypeScript project deployed independently on Railway.
+`habit-tracker-mcp` is a standalone TypeScript project deployed independently on Vercel (stateless Streamable HTTP).
 
 *Why:* The MCP server's release cycle is decoupled from the main app.
 Breaking changes to the MCP protocol don't require a full backend redeploy.
@@ -218,7 +218,7 @@ but would not scale to a large dataset without a dedicated `streak` column updat
 ```mermaid
 graph TD
     A[Web UI / Next.js] --> D[FastAPI / Vercel]
-    E[Claude.ai via MCP] --> F[habit-tracker-mcp / Railway]
+    E[Claude.ai via MCP] --> F[habit-tracker-mcp / Vercel]
     F --> D
     D --> G[(PostgreSQL / Supabase)]
     D --> H[Anthropic Claude API]
