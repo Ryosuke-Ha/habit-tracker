@@ -414,7 +414,7 @@ Review the generated file in `alembic/versions/` before applying it — autogene
 
 SQLite works well locally (zero configuration, file-based), but PostgreSQL is used in production because:
 
-- **Concurrency:** PostgreSQL supports row-level locking and true concurrent writes, which SQLite cannot handle safely with multiple Railway dynos.
+- **Concurrency:** PostgreSQL supports row-level locking and true concurrent writes, which SQLite cannot handle safely across multiple serverless instances.
 - **Supabase integration:** Supabase provides managed PostgreSQL with built-in connection pooling (PgBouncer), backups, and a web UI — reducing operational overhead to near zero.
 - **Type fidelity:** PostgreSQL enforces column types strictly; SQLite is dynamically typed, which can mask bugs.
 

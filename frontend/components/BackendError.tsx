@@ -25,7 +25,7 @@ export function BackendError({
           再接続する
         </button>
         <a
-          href="https://status.railway.com"
+          href="https://www.vercel-status.com"
           target="_blank"
           rel="noopener noreferrer"
           className="block mt-3 text-gray-500 text-xs hover:text-gray-700

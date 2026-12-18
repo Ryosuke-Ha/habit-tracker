@@ -2,11 +2,11 @@
 
 ## 1. Overview
 
-habit-tracker is a full-stack web application for daily habit management, built on the philosophy of Atomic Habits. The frontend is a Next.js 14 App Router app deployed on Vercel; the backend is a FastAPI service deployed on Railway, backed by a PostgreSQL database hosted on Supabase.
+habit-tracker is a full-stack web application for daily habit management, built on the philosophy of Atomic Habits. The frontend is a Next.js 14 App Router app deployed on Vercel; the backend is a FastAPI service running as a Vercel serverless function in the Tokyo region (`hnd1`), backed by a PostgreSQL database hosted on Supabase.
 
 **Key design decisions:**
 
-- **Separate frontend/backend deployments** — Vercel handles the Next.js frontend with edge CDN; Railway hosts the Python backend, keeping concerns cleanly separated.
+- **Separate frontend/backend deployments** — Vercel handles the Next.js frontend with edge CDN; the Python backend runs as a separate Vercel project, keeping concerns cleanly separated.
 - **JWT-based sessions** — NextAuth.js issues client-side JWTs (30-day max age) for stateless auth; the backend trusts the Google-issued user email to scope all data access.
 - **Hybrid settings storage** — User settings fall back to `localStorage` when logged out, then migrate to the database on first login, so the app works offline without a dedicated sync service.
 
@@ -20,10 +20,7 @@ graph TB
 
     subgraph Vercel["Vercel"]
         Next["Next.js 14<br/>App Router"]
-    end
-
-    subgraph Railway["Railway"]
-        FastAPI["FastAPI<br/>Python 3.12"]
+        FastAPI["FastAPI<br/>Python 3.12<br/>(serverless, hnd1)"]
     end
 
     subgraph Supabase["Supabase"]
@@ -326,10 +323,10 @@ graph TD
     end
 
     F5 -->|CI passed + merged to main| Vercel["Vercel<br/>(auto deploy)"]
-    B4 -->|CI passed + merged to main| Railway["Railway<br/>(auto deploy)"]
+    B4 -->|CI passed + merged to main| VercelBE["Vercel backend<br/>(auto deploy)"]
 ```
 
-Vercel deploys automatically on every push to `main` via its GitHub integration. Railway detects changes through its own GitHub integration and redeploys the backend service.
+Vercel deploys automatically on every push to `main` via its GitHub integration. The frontend and backend are two Vercel projects on the same repository (Root Directory `frontend` and `backend`), so each redeploys independently.
 
 ---
 
@@ -345,8 +342,8 @@ Vercel deploys automatically on every push to `main` via its GitHub integration.
 
 - Secrets are stored in `.env` / `.env.local` files that are git-ignored.
 - `.env.example` files document every required variable without values.
-- Production secrets are injected at build/deploy time via Vercel and Railway environment variable settings.
-- The backend's `ANTHROPIC_API_KEY` is scoped to Railway only and never exposed to the frontend.
+- Production secrets are injected at build/deploy time via Vercel environment variable settings.
+- The backend's `ANTHROPIC_API_KEY` is set only on the backend Vercel project and never exposed to the frontend.
 
 ### API Authorization
 
