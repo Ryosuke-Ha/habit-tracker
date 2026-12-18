@@ -18,7 +18,6 @@ assignees: ''
 ## 影響範囲
 - [ ] Frontend
 - [ ] Backend
-- [ ] Mobile
 - [ ] DB
 
 ## 工数見積もり

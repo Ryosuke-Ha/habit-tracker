@@ -14,10 +14,6 @@ backend/alembic/versions/
 frontend/.next/
 frontend/node_modules/
 
-# React Native / Expo
-mobile/.env
-mobile/node_modules/
-mobile/.expo/
 
 # SQLite
 *.db

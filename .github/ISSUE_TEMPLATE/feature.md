@@ -23,7 +23,6 @@ assignees: ''
 ## 影響範囲
 - [ ] Frontend
 - [ ] Backend
-- [ ] Mobile
 - [ ] DB（マイグレーション必要）
 - [ ] Slack Bot
 

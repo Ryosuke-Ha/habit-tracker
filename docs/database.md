@@ -404,6 +404,7 @@ Review the generated file in `alembic/versions/` before applying it — autogene
 | `a1b2c3d4e5f6` | Add standalone fields to `daily_logs` (`title`, `scheduled_time`, `location`, `template_id`; make `habit_id` nullable) | 2026-03-22 |
 | `d6ab167250ae` | Add FK constraint from `daily_logs.template_id` → `templates.id` | 2026-03-22 |
 | `e9f0a1b2c3d4` | Add `user_settings` table | 2026-03-22 |
+| `c3d4e5f6a7b8` | Drop notification columns (`notification_offset_1/2`, `notification_sent_1/2`) from `scheduled_todos` | 2026-12-18 |
 
 ---
 

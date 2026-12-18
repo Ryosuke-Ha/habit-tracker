@@ -18,15 +18,6 @@ class GoalStatus(str, Enum):
     ABANDONED = "abandoned"
 
 
-class NotificationOffset(str, Enum):
-    ON_TIME = "on_time"
-    THIRTY_MIN_BEFORE = "30min_before"
-    ONE_HOUR_BEFORE = "1hour_before"
-    TWO_HOURS_BEFORE = "2hour_before"
-    ONE_DAY_BEFORE = "1day_before"
-    TWO_DAYS_BEFORE = "2day_before"
-
-
 class TodoDisplayCategory(str, Enum):
     OVERDUE = "overdue"
     TODAY = "today"

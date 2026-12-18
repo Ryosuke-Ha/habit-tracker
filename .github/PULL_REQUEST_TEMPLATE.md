@@ -14,7 +14,6 @@ closes #
 ## 影響範囲
 - [ ] Frontend
 - [ ] Backend
-- [ ] Mobile
 - [ ] DB（マイグレーション実行済み）
 
 ## テスト

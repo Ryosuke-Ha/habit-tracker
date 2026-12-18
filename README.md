@@ -4,7 +4,7 @@
 [![Frontend CI](https://github.com/Ryosuke-Ha/habit-tracker/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/Ryosuke-Ha/habit-tracker/actions/workflows/frontend-ci.yml)
 
 A personal habit management web app based on Atomic Habits principles.
-Features AI coaching, weekly/monthly retrospectives, Slack notifications, and MCP integration.
+Features AI coaching, weekly/monthly retrospectives, Slack integration, and MCP integration.
 
 In daily use since March 2026.
 
@@ -31,7 +31,7 @@ No public demo — the app holds personal habit data.
 - Daily habit TODO management with day-of-week templates
 - Subtask management (inline editing, drag & drop reordering)
 - Persistent TODOs (displayed daily until completed)
-- Scheduled memos (date-specific tasks with Slack notifications)
+- Scheduled memos (date-specific tasks with optional time and location)
 
 ### Retrospectives
 - Weekly retrospective (KPT format, AI analysis, last week's Try display)
@@ -42,8 +42,7 @@ No public demo — the app holds personal habit data.
 - Previous session commitments carried over to next week
 - Automatic transition to coaching after weekly retrospective
 
-### Notifications & Integrations
-- Slack notifications (scheduled memo reminders via GitHub Actions)
+### Integrations
 - Slack Auto-Fix Bot (Claude-powered: reads error → commits fix → opens PR → monitors CI → auto-merges)
 - MCP integration (operate TODOs and check retrospectives from Claude.ai)
 
@@ -54,13 +53,11 @@ No public demo — the app holds personal habit data.
 | Category | Technology |
 |---|---|
 | Frontend | Next.js 14, App Router, TypeScript, Tailwind CSS |
-| Mobile | React Native (Expo SDK 54) |
 | Backend | FastAPI (Python 3.11), SQLAlchemy, Alembic |
 | Database | PostgreSQL (Supabase) |
 | Auth | NextAuth.js (Google OAuth) |
 | Infrastructure | Vercel (Frontend) · Railway (Backend + Slack Bot) |
 | AI | Anthropic Claude API |
-| Notifications | Slack Bot (GitHub Actions trigger) |
 | MCP | habit-tracker-mcp (separate repository) |
 
 ---
@@ -75,9 +72,9 @@ TODO is split into three distinct models rather than a single model with a `type
 |---|---|---|
 | `DailyLog` | One day | Generated from Template on first access; checked off daily |
 | `PersistentTodo` | Until completed | Surfaces every day regardless of date; no expiry |
-| `ScheduledMemo` | Specific date | Date + optional time; triggers Slack notification |
+| `ScheduledMemo` | Specific date | Date + optional time and location |
 
-Collapsing these into one model would force every query to carry date/template/notification
+Collapsing these into one model would force every query to carry date/template
 logic that only applies to a subset of rows.
 The boundary makes invariants explicit: a `DailyLog` always belongs to a template;
 a `ScheduledMemo` always has a target date.
@@ -117,16 +114,15 @@ This keeps the computation close to the data and leaves the frontend as a pure r
 | Achievement rate | API layer (`WeeklyAchievementService`) | Shared by Web, Slack Bot, and MCP without duplication |
 | Subtask progress | API response (serialiser) | Frontend receives ready-to-render data |
 | Input sanitisation | `utils/security.sanitize_user_input()` | Centralised; applied before any user text reaches Claude |
-| Notification timing | `calc_notification_datetime()` | Offset logic isolated from the scheduler |
 
 ---
 
 ## Design Decisions
 
-### 1. Single API consumed by Web, Mobile, Slack, and MCP
+### 1. Single API consumed by Web, Slack, and MCP
 
-All four surfaces call the same FastAPI endpoints with the same auth header (`X-API-Key`).
-The Web UI, the Mobile app, the Slack Bot, and the MCP server are treated as equal clients.
+All three surfaces call the same FastAPI endpoints with the same auth header (`X-API-Key`).
+The Web UI, the Slack Bot, and the MCP server are treated as equal clients.
 
 *Why:* Avoids logic drift between surfaces. A rule added to the API is immediately available
 everywhere — business logic lives in the API, not in the client.
@@ -195,11 +191,11 @@ Lazy generation means the denominator only includes days the user actually engag
 
 ### 7. JST-first date handling throughout
 
-All date calculations — weekly periods, notification offsets, MCP tool calls — use JST (`Asia/Tokyo`),
+All date calculations — weekly periods, scheduled memo dates, MCP tool calls — use JST (`Asia/Tokyo`),
 not UTC.
 
-*Why:* Railway servers run on UTC. A habit scheduled for "Monday morning" should fire on
-Monday JST, not Sunday UTC. Getting this wrong causes notifications to arrive a day early
+*Why:* Railway servers run on UTC. A habit scheduled for "Monday morning" should belong to
+Monday JST, not Sunday UTC. Getting this wrong shifts "today" back by a day
 for users in UTC+9 between midnight and 09:00.
 
 ---
@@ -233,13 +229,11 @@ but would not scale to a large dataset without a dedicated `streak` column updat
 ```mermaid
 graph TD
     A[Web UI / Next.js] --> D[FastAPI / Railway]
-    B[Mobile / Expo] --> D
     C[Slack Bot / Railway] --> D
     E[Claude.ai via MCP] --> F[habit-tracker-mcp / Railway]
     F --> D
     D --> G[(PostgreSQL / Supabase)]
     D --> H[Anthropic Claude API]
-    D --> I[Slack API]
 ```
 
 ### Slack Auto-Fix Bot Sequence

@@ -46,10 +46,6 @@ class ScheduledTodoOut(BaseModel):
     completed_at: Optional[datetime.datetime]
     created_at: datetime.datetime
     updated_at: datetime.datetime
-    notification_offset_1: Optional[str] = None
-    notification_offset_2: Optional[str] = None
-    notification_sent_1: bool = False
-    notification_sent_2: bool = False
 
     class Config:
         from_attributes = True
@@ -67,10 +63,6 @@ class ScheduledTodoWithCategoryOut(BaseModel):
     completed_at: Optional[datetime.datetime]
     created_at: datetime.datetime
     updated_at: datetime.datetime
-    notification_offset_1: Optional[str] = None
-    notification_offset_2: Optional[str] = None
-    notification_sent_1: bool = False
-    notification_sent_2: bool = False
     # Computed by API layer
     is_overdue: bool
     is_today: bool
@@ -80,11 +72,10 @@ class ScheduledTodoWithCategoryOut(BaseModel):
 
 
 class TodayTodosResponse(BaseModel):
-    """Wrapper for GET /scheduled-todos/today with notification summary."""
+    """Wrapper for GET /scheduled-todos/today with completion summary."""
     todos: List[ScheduledTodoWithCategoryOut]
     total_count: int
     completed_count: int
-    pending_notifications: int
 
 
 class ScheduledTodoCreate(BaseModel):
@@ -92,8 +83,6 @@ class ScheduledTodoCreate(BaseModel):
     scheduled_date: datetime.date
     scheduled_time: Optional[str] = None
     location: Optional[str] = ""
-    notification_offset_1: Optional[str] = None
-    notification_offset_2: Optional[str] = None
 
 
 class ScheduledTodoUpdate(BaseModel):
@@ -101,8 +90,6 @@ class ScheduledTodoUpdate(BaseModel):
     scheduled_date: Optional[datetime.date] = None
     scheduled_time: Optional[str] = None
     location: Optional[str] = None
-    notification_offset_1: Optional[str] = None
-    notification_offset_2: Optional[str] = None
 
 
 # ---- Helpers ----
@@ -135,10 +122,6 @@ def _enrich(todo: models.ScheduledTodo, today: datetime.date) -> dict:
         "completed_at": todo.completed_at,
         "created_at": todo.created_at,
         "updated_at": todo.updated_at,
-        "notification_offset_1": todo.notification_offset_1,
-        "notification_offset_2": todo.notification_offset_2,
-        "notification_sent_1": todo.notification_sent_1,
-        "notification_sent_2": todo.notification_sent_2,
         "is_overdue": is_overdue,
         "is_today": is_today,
         "is_future": is_future,
@@ -200,16 +183,10 @@ def list_today_scheduled_todos(
         .all()
     )
     enriched = [_enrich(t, today) for t in todos]
-    pending_notifications = sum(
-        (1 if t.notification_offset_1 and not t.notification_sent_1 else 0)
-        + (1 if t.notification_offset_2 and not t.notification_sent_2 else 0)
-        for t in todos
-    )
     return {
         "todos": enriched,
         "total_count": len(todos),
         "completed_count": sum(1 for t in todos if t.is_completed),
-        "pending_notifications": pending_notifications,
     }
 
 
@@ -225,8 +202,6 @@ def create_scheduled_todo(
         scheduled_date=body.scheduled_date,
         scheduled_time=body.scheduled_time,
         location=body.location or "",
-        notification_offset_1=body.notification_offset_1,
-        notification_offset_2=body.notification_offset_2,
     )
     db.add(todo)
     db.commit()
@@ -252,12 +227,6 @@ def update_scheduled_todo(
         todo.scheduled_time = body.scheduled_time
     if body.location is not None:
         todo.location = body.location
-    if body.notification_offset_1 is not None or "notification_offset_1" in body.model_fields_set:
-        todo.notification_offset_1 = body.notification_offset_1
-        todo.notification_sent_1 = False
-    if body.notification_offset_2 is not None or "notification_offset_2" in body.model_fields_set:
-        todo.notification_offset_2 = body.notification_offset_2
-        todo.notification_sent_2 = False
     todo.updated_at = datetime.datetime.utcnow()
     db.commit()
     db.refresh(todo)

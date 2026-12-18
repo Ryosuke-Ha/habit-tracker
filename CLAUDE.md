@@ -12,7 +12,6 @@ habit-tracker is an Atomic Habits-based habit management web app with AI coachin
 - Frontend: Next.js 14 (TypeScript, App Router) + Tailwind CSS
 - Backend: FastAPI (Python 3.11) + SQLAlchemy + Alembic
 - Database: PostgreSQL (Supabase)
-- Mobile: React Native (Expo SDK 54)
 - Infrastructure: Vercel (Frontend) + Railway (Backend + Slack Bot)
 - AI: Anthropic Claude API
 
@@ -35,13 +34,6 @@ cd frontend
 npm run dev          # Start development server
 npm run build        # Build for production
 npm run type-check   # TypeScript check
-```
-
-### Mobile
-```
-cd mobile
-npx expo start       # Start Expo development server
-npx expo start --clear  # Start with cache cleared
 ```
 
 **IMPORTANT**: After modifying backend code, always run `flake8 .` before committing.
@@ -89,7 +81,7 @@ AIへデータを渡す際は以下の原則に従うこと。
 
 ### Authentication
 - Web: NextAuth.js (Google OAuth)
-- Mobile: X-User-Email header (temporary, for development only)
+- API: X-User-Email header (temporary, for development only)
 - Internal APIs: X-Internal-Key header
 
 ### Database
@@ -108,10 +100,8 @@ AIへデータを渡す際は以下の原則に従うこと。
 | backend/models.py | SQLAlchemy models |
 | backend/database.py | Database connection |
 | backend/alembic/ | Database migrations |
-| mobile/app/ | Expo Router pages |
-| mobile/components/ | React Native components |
 | slack-bot/ | Slack Auto-Fix Bot |
-| scripts/ | Utility scripts (doc update, notifications) |
+| scripts/ | Utility scripts (doc update, AI review) |
 | .github/workflows/ | GitHub Actions CI/CD |
 
 ## Coding Rules
@@ -123,11 +113,11 @@ AIへデータを渡す際は以下の原則に従うこと。
 - Always use try/except for external API calls (Slack, Anthropic)
 - Log errors with sufficient context (user_id, endpoint, error message)
 
-### TypeScript (Frontend/Mobile)
+### TypeScript (Frontend)
 - strict mode is enabled, never use `any`
 - Use optimistic UI for all user interactions (check, add, delete)
 - Always handle loading and error states
-- Font size must be 16px or larger on mobile (prevents iOS auto-zoom)
+- Font size must be 16px or larger on mobile browsers (prevents iOS auto-zoom)
 
 ### Security Rules
 - Never write secrets in code. Use environment variables only.
@@ -138,7 +128,6 @@ AIへデータを渡す際は以下の原則に従うこと。
 ## Common Pitfalls
 
 - **Timezone**: Server runs on UTC. Always convert to JST for date calculations.
-- **Mobile API URL**: Must use PC's local IP (not localhost) when testing on device.
 - **Git diverged branches**: Run `git config pull.rebase false` then `git pull`.
 - **Supabase paused**: Free tier pauses after inactivity. Check dashboard if DB connection fails.
 - **flake8 E402**: All imports must be at the top of the file.

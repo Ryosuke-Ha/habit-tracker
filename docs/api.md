@@ -618,10 +618,6 @@ Returns all scheduled todos for the authenticated user, sorted by display catego
     "completed_at": null,
     "created_at": "2026-03-18T09:00:00",
     "updated_at": "2026-03-18T09:00:00",
-    "notification_offset_1": null,
-    "notification_offset_2": null,
-    "notification_sent_1": false,
-    "notification_sent_2": false,
     "is_overdue": true,
     "is_today": false,
     "is_future": false,
@@ -639,10 +635,6 @@ Returns all scheduled todos for the authenticated user, sorted by display catego
     "completed_at": null,
     "created_at": "2026-03-20T09:00:00",
     "updated_at": "2026-03-20T09:00:00",
-    "notification_offset_1": "30min",
-    "notification_offset_2": null,
-    "notification_sent_1": false,
-    "notification_sent_2": false,
     "is_overdue": false,
     "is_today": true,
     "is_future": false,
@@ -672,9 +664,7 @@ Creates a new scheduled todo. Returns the created item with computed category fi
   "title": "Dentist appointment",
   "scheduled_date": "2026-03-25",
   "scheduled_time": "14:00",
-  "location": "Clinic",
-  "notification_offset_1": "30min",
-  "notification_offset_2": null
+  "location": "Clinic"
 }
 ```
 
@@ -691,10 +681,6 @@ Creates a new scheduled todo. Returns the created item with computed category fi
   "completed_at": null,
   "created_at": "2026-03-22T10:00:00",
   "updated_at": "2026-03-22T10:00:00",
-  "notification_offset_1": "30min",
-  "notification_offset_2": null,
-  "notification_sent_1": false,
-  "notification_sent_2": false,
   "is_overdue": false,
   "is_today": false,
   "is_future": true,
@@ -720,9 +706,7 @@ Updates a scheduled todo. All fields are optional. Returns the updated item with
   "title": "Dentist checkup",
   "scheduled_date": "2026-03-26",
   "scheduled_time": "15:00",
-  "location": "New Clinic",
-  "notification_offset_1": "1hour",
-  "notification_offset_2": "10min"
+  "location": "New Clinic"
 }
 ```
 
@@ -1313,10 +1297,6 @@ interface ScheduledTodo {
   completed_at: string | null;   // ISO 8601 datetime
   created_at: string;            // ISO 8601 datetime
   updated_at: string;            // ISO 8601 datetime
-  notification_offset_1: string | null;
-  notification_offset_2: string | null;
-  notification_sent_1: boolean;
-  notification_sent_2: boolean;
   // Server-computed category fields
   is_overdue: boolean;           // true if past date and not completed
   is_today: boolean;             // true if scheduled for today (JST)
