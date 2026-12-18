@@ -6,7 +6,6 @@ on:
     paths:
       - 'frontend/**'
       - 'backend/**'
-      - 'slack-bot/**'
 
 permissions:
   contents: write

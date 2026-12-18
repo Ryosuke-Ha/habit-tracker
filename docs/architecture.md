@@ -2,14 +2,13 @@
 
 ## 1. Overview
 
-habit-tracker is a full-stack web application for daily habit management, built on the philosophy of Atomic Habits. The frontend is a Next.js 14 App Router app deployed on Vercel; the backend is a FastAPI service deployed on Railway, backed by a PostgreSQL database hosted on Supabase. A Claude-powered Slack bot completes the system, enabling AI-assisted code fixes that flow through GitHub Actions CI and auto-deploy to production.
+habit-tracker is a full-stack web application for daily habit management, built on the philosophy of Atomic Habits. The frontend is a Next.js 14 App Router app deployed on Vercel; the backend is a FastAPI service deployed on Railway, backed by a PostgreSQL database hosted on Supabase.
 
 **Key design decisions:**
 
-- **Separate frontend/backend deployments** — Vercel handles the Next.js frontend with edge CDN; Railway hosts the Python backend and Slack bot independently, keeping concerns cleanly separated.
+- **Separate frontend/backend deployments** — Vercel handles the Next.js frontend with edge CDN; Railway hosts the Python backend, keeping concerns cleanly separated.
 - **JWT-based sessions** — NextAuth.js issues client-side JWTs (30-day max age) for stateless auth; the backend trusts the Google-issued user email to scope all data access.
 - **Hybrid settings storage** — User settings fall back to `localStorage` when logged out, then migrate to the database on first login, so the app works offline without a dedicated sync service.
-- **Autonomous CI/CD bot** — The Slack bot uses Claude's tool-use loop to investigate, fix, PR, and merge code changes end-to-end with no human approval step required.
 
 ---
 
@@ -18,7 +17,6 @@ habit-tracker is a full-stack web application for daily habit management, built 
 ```mermaid
 graph TB
     User["User<br/>(Browser)"]
-    SlackUser["User<br/>(Slack)"]
 
     subgraph Vercel["Vercel"]
         Next["Next.js 14<br/>App Router"]
@@ -26,7 +24,6 @@ graph TB
 
     subgraph Railway["Railway"]
         FastAPI["FastAPI<br/>Python 3.11"]
-        SlackBot["Slack Auto-Fix Bot<br/>Claude API"]
     end
 
     subgraph Supabase["Supabase"]
@@ -41,19 +38,13 @@ graph TB
     subgraph External["External Services"]
         GoogleOAuth["Google OAuth 2.0"]
         Anthropic["Anthropic Claude API"]
-        SlackAPI["Slack API"]
     end
 
     User -->|HTTPS| Next
     Next -->|REST API| FastAPI
     Next -->|OAuth| GoogleOAuth
     FastAPI -->|SQL| PG
-
-    SlackUser -->|message| SlackAPI
-    SlackAPI -->|event| SlackBot
-    SlackBot -->|tool use| Anthropic
-    SlackBot -->|Git operations| Repo
-    SlackBot -->|post message| SlackAPI
+    FastAPI -->|AI coaching / analysis| Anthropic
 
     Repo -->|push / PR| GHA
     GHA -->|auto deploy| Next
@@ -338,74 +329,11 @@ graph TD
     B4 -->|CI passed + merged to main| Railway["Railway<br/>(auto deploy)"]
 ```
 
-Vercel deploys automatically on every push to `main` via its GitHub integration. Railway detects changes through its own GitHub integration and redeploys both the backend and Slack bot services independently.
+Vercel deploys automatically on every push to `main` via its GitHub integration. Railway detects changes through its own GitHub integration and redeploys the backend service.
 
 ---
 
-## 7. Slack Auto-Fix Bot Architecture
-
-The bot is an autonomous agent powered by Claude's tool-use API. On receiving a Slack message it enters a multi-turn loop — calling tools to investigate the codebase, make changes, open a PR, and merge it — posting status updates back to Slack throughout.
-
-### Component Layout
-
-```
-slack-bot/
-├── main.py                  # Entry point — starts the Slack Bolt app
-├── config.py                # Env var loading
-├── github_client.py         # PyGitHub wrapper helpers
-├── bot/
-│   ├── slack_handler.py     # Slack event listener (spawns daemon thread)
-│   └── approval.py          # (reserved for future approval flows)
-└── agent/
-    ├── orchestrator.py      # Claude tool-use loop + CI polling
-    └── tools.py             # Tool schemas and implementations (9 tools)
-```
-
-### Agent Flow
-
-```mermaid
-flowchart TD
-    Slack["Slack message received<br/>#habit-tracker-bot"]
-    Thread["Spawn daemon thread"]
-    Orch["Orchestrator<br/>(Claude claude-sonnet-4-6)"]
-
-    Slack --> Thread --> Orch
-
-    subgraph ToolLoop["Tool-Use Loop"]
-        direction TB
-        T1["get_file_content / list_files / search_code<br/>(investigate)"]
-        T2["create_branch"]
-        T3["create_or_update_file<br/>(commit changes)"]
-        T4["create_pull_request"]
-        T5["get_pr_status<br/>(poll every 30s, max 10 min)"]
-        T6["merge_pull_request"]
-        TSlack["post_slack_message<br/>(status updates)"]
-
-        T1 --> T2 --> T3 --> T4 --> T5
-        T5 -->|CI failed| TSlack
-        T5 -->|CI passed| T6 --> TSlack
-    end
-
-    Orch --> ToolLoop
-```
-
-### Available Tools
-
-| Tool | Description |
-|------|-------------|
-| `get_file_content` | Fetch a file from GitHub by path |
-| `list_files` | List directory contents in the repository |
-| `search_code` | Full-text code search across the repository |
-| `create_branch` | Create a new feature/fix branch |
-| `create_or_update_file` | Write a file and commit it to a branch |
-| `create_pull_request` | Open a PR with title and description |
-| `get_pr_status` | Poll the latest CI check status for a PR |
-| `merge_pull_request` | Squash-merge a PR after CI passes |
-| `post_slack_message` | Post a progress update to the Slack channel |
-
----
-
-## 8. Security
+## 7. Security
 
 ### Authentication Strategy
 
@@ -418,7 +346,7 @@ flowchart TD
 - Secrets are stored in `.env` / `.env.local` files that are git-ignored.
 - `.env.example` files document every required variable without values.
 - Production secrets are injected at build/deploy time via Vercel and Railway environment variable settings.
-- The Slack bot's `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` are scoped to Railway only and never exposed to the frontend.
+- The backend's `ANTHROPIC_API_KEY` is scoped to Railway only and never exposed to the frontend.
 
 ### API Authorization
 
@@ -428,10 +356,7 @@ flowchart TD
 
 ---
 
-## 9. Future Considerations
+## 8. Future Considerations
 
 ### Apple Watch Support
 A WatchOS companion app could surface the daily TODO list and allow simple check-off interactions. The backend would need a lightweight summary endpoint returning only today's incomplete items.
-
-### Multi-Repository Support for Slack Bot
-The bot currently hardcodes `GITHUB_REPO`. Supporting multiple repositories would require a repo-routing layer — either parsing the target repo from the Slack message or maintaining a channel-to-repo mapping in config — along with per-repo `GITHUB_TOKEN` credentials.
