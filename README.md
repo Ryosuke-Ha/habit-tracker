@@ -52,7 +52,7 @@ No public demo — the app holds personal habit data.
 | Category | Technology |
 |---|---|
 | Frontend | Next.js 14, App Router, TypeScript, Tailwind CSS |
-| Backend | FastAPI (Python 3.11), SQLAlchemy, Alembic |
+| Backend | FastAPI (Python 3.12), SQLAlchemy, Alembic |
 | Database | PostgreSQL (Supabase) |
 | Auth | NextAuth.js (Google OAuth) |
 | Infrastructure | Vercel (Frontend) · Railway (Backend) |
@@ -238,7 +238,7 @@ and GitHub Actions secrets configuration.
 cd backend
 python -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 alembic upgrade head
 uvicorn main:app --reload
 ```

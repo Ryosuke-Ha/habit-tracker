@@ -7,11 +7,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 import models
-from database import SessionLocal, engine, get_db
+from database import IS_SQLITE, SessionLocal, engine, get_db
 from domain.exceptions import DomainError
 from routers import ai_analysis, coaching, habits, monthly_reviews, persistent_todos, reviews, scheduled_todos, settings, subtasks, templates
 
-models.Base.metadata.create_all(bind=engine)
+# Production schema is managed by Alembic. Creating tables on import would add
+# a DB round trip to every serverless cold start, so only do it for local SQLite.
+if IS_SQLITE:
+    models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Habit Tracker API")
 
