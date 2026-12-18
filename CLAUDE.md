@@ -12,7 +12,7 @@ habit-tracker is an Atomic Habits-based habit management web app with AI coachin
 - Frontend: Next.js 14 (TypeScript, App Router) + Tailwind CSS
 - Backend: FastAPI (Python 3.12) + SQLAlchemy + Alembic
 - Database: PostgreSQL (Supabase)
-- Infrastructure: Vercel (Frontend) + Railway (Backend)
+- Infrastructure: Vercel (Frontend + Backend + MCP server, all serverless)
 - AI: Anthropic Claude API
 
 ## Key Commands
@@ -134,7 +134,7 @@ AIへデータを渡す際は以下の原則に従うこと。
 ## Environment Variables
 
 See `.env.example` files in each directory for required variables.
-Never commit actual values. Use Railway/Vercel dashboard for production secrets.
+Never commit actual values. Use the Vercel dashboard for production secrets.
 
 ## Development Workflow
 

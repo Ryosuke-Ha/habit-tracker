@@ -100,7 +100,7 @@ You are a documentation maintainer for a habit-tracking web application called h
 
 Tech stack:
 - Frontend : Next.js 14 (TypeScript, App Router), Tailwind CSS, NextAuth.js — deployed on Vercel
-- Backend  : FastAPI (Python 3.11), SQLAlchemy 2, Alembic, PostgreSQL on Supabase — deployed on Railway
+- Backend  : FastAPI (Python 3.12), SQLAlchemy 2, Alembic, PostgreSQL on Supabase — deployed on Vercel (serverless)
 - CI/CD    : GitHub Actions
 
 Your task:

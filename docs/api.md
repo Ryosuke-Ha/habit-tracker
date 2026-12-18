@@ -7,7 +7,7 @@
 | Environment | URL |
 |-------------|-----|
 | Local | `http://localhost:8000` |
-| Production | *(configured via Railway — set in `NEXT_PUBLIC_API_URL`)* |
+| Production | *(Vercel backend project — set in `NEXT_PUBLIC_API_URL`)* |
 
 ### Authentication
 

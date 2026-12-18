@@ -55,7 +55,7 @@ No public demo — the app holds personal habit data.
 | Backend | FastAPI (Python 3.12), SQLAlchemy, Alembic |
 | Database | PostgreSQL (Supabase) |
 | Auth | NextAuth.js (Google OAuth) |
-| Infrastructure | Vercel (Frontend) · Railway (Backend) |
+| Infrastructure | Vercel (Frontend, Backend, MCP server — all serverless) |
 | AI | Anthropic Claude API |
 | MCP | habit-tracker-mcp (separate repository) |
 
@@ -128,7 +128,7 @@ everywhere — business logic lives in the API, not in the client.
 
 ### 2. MCP in a separate repository
 
-`habit-tracker-mcp` is a standalone TypeScript project deployed independently on Railway.
+`habit-tracker-mcp` is a standalone TypeScript project deployed independently on Vercel (stateless Streamable HTTP).
 
 *Why:* The MCP server's release cycle is decoupled from the main app.
 Breaking changes to the MCP protocol don't require a full backend redeploy.
@@ -183,7 +183,7 @@ Lazy generation means the denominator only includes days the user actually engag
 All date calculations — weekly periods, scheduled memo dates, MCP tool calls — use JST (`Asia/Tokyo`),
 not UTC.
 
-*Why:* Railway servers run on UTC. A habit scheduled for "Monday morning" should belong to
+*Why:* The serverless backend runs on UTC. A habit scheduled for "Monday morning" should belong to
 Monday JST, not Sunday UTC. Getting this wrong shifts "today" back by a day
 for users in UTC+9 between midnight and 09:00.
 
@@ -217,8 +217,8 @@ but would not scale to a large dataset without a dedicated `streak` column updat
 
 ```mermaid
 graph TD
-    A[Web UI / Next.js] --> D[FastAPI / Railway]
-    E[Claude.ai via MCP] --> F[habit-tracker-mcp / Railway]
+    A[Web UI / Next.js] --> D[FastAPI / Vercel]
+    E[Claude.ai via MCP] --> F[habit-tracker-mcp / Vercel]
     F --> D
     D --> G[(PostgreSQL / Supabase)]
     D --> H[Anthropic Claude API]
@@ -263,7 +263,7 @@ CI: Backend CI · Frontend CI · AI Code Review
   ↓ Manual
 Review diff → Merge
   ↓ Automatic
-Deploy to Vercel & Railway · Branch deleted
+Deploy to Vercel · Branch deleted
 ```
 
 ### Branch Naming

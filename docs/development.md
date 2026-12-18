@@ -189,7 +189,7 @@ habit-tracker/
 
 | Branch pattern | Purpose |
 |----------------|--------|
-| `main` | Production — auto-deploys to Vercel and Railway on merge |
+| `main` | Production — auto-deploys to Vercel on merge |
 | `feature/[name]` | New features (e.g. `feature/apple-watch-sync`) |
 | `fix/[name]` | Bug fixes (e.g. `fix/monthly-chart-timezone`) |
 | `docs/[name]` | Documentation updates |
@@ -246,7 +246,7 @@ refactor: extract get_or_create_user helper into shared module
 
 5. **CI runs automatically** — both Frontend CI and Backend CI must pass
 
-6. **Merge to `main`** → Vercel and Railway auto-deploy within minutes
+6. **Merge to `main`** → Vercel auto-deploys within minutes
 
 ---
 
@@ -398,21 +398,28 @@ Required Vercel environment variables:
 | `GOOGLE_CLIENT_SECRET` | Google Cloud Console |
 | `NEXTAUTH_SECRET` | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Your Vercel deployment URL |
-| `NEXT_PUBLIC_API_URL` | Railway backend URL |
+| `NEXT_PUBLIC_API_URL` | Backend Vercel project URL (no trailing slash) |
 
-### Backend — Railway
+### Backend — Vercel (serverless)
 
-- **Trigger:** push to `main` (via Railway GitHub integration)
-- **Start command:** defined in `backend/Procfile`
-- **Environment variables:** configure in the Railway service dashboard under *Variables*
-- **Logs:** available in the Railway service dashboard under *Deployments → Logs*
+The backend is a **separate Vercel project** on the same repository.
 
-Required Railway environment variables:
+- **Root Directory:** `backend` (Framework Preset: FastAPI — `main.py` exposes `app`)
+- **Function Region:** Tokyo (`hnd1`), next to Supabase (`ap-northeast-1`)
+- **Python:** 3.12, pinned by `backend/.python-version`
+- **Bundle exclusions:** `backend/vercel.json` (`tests/`, `alembic/`, …)
+- **Trigger:** push to `main` (via Vercel GitHub integration)
+- **Logs:** Vercel project dashboard → *Logs*
+- **Migrations are not run on deploy.** Run `alembic upgrade head` manually against Supabase after merging a migration.
+
+Required Vercel environment variables (backend project):
 
 | Variable | Value source |
 |----------|-------------|
-| `DATABASE_URL` | Supabase Transaction Pooler URI |
-| `FRONTEND_URL` | Your Vercel deployment URL |
+| `DATABASE_URL` | Supabase Transaction Pooler URI (port 6543) |
+| `FRONTEND_URL` | Frontend production URL (CORS allow-origin, no trailing slash) |
+| `API_SECRET_KEY` | Shared secret checked against the `X-API-Key` header |
+| `ANTHROPIC_API_KEY` | Anthropic Console |
 
 ---
 
@@ -505,7 +512,7 @@ git pull --rebase
 The backend allows requests only from `FRONTEND_URL`. Make sure:
 
 - `backend/.env` → `FRONTEND_URL=http://localhost:3000` (local)
-- Railway env → `FRONTEND_URL=https://your-app.vercel.app` (production)
+- Backend Vercel project env → `FRONTEND_URL=https://your-app.vercel.app` (production)
 
 ---
 
