@@ -10,7 +10,7 @@ habit-tracker is an Atomic Habits-based habit management web app with AI coachin
 
 **Tech Stack**:
 - Frontend: Next.js 14 (TypeScript, App Router) + Tailwind CSS
-- Backend: FastAPI (Python 3.11) + SQLAlchemy + Alembic
+- Backend: FastAPI (Python 3.12) + SQLAlchemy + Alembic
 - Database: PostgreSQL (Supabase)
 - Infrastructure: Vercel (Frontend) + Railway (Backend)
 - AI: Anthropic Claude API

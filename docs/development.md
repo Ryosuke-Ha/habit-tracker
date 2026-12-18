@@ -18,7 +18,7 @@ For database schema see [`database.md`](./database.md).
 |------|---------|--------|
 | Node.js | 20+ | Frontend runtime |
 | npm | bundled with Node.js | Frontend package manager |
-| Python | 3.11+ | Backend runtime |
+| Python | 3.12+ | Backend runtime |
 | Git | any recent version | Version control |
 | VS Code | latest | Recommended editor |
 
@@ -68,7 +68,7 @@ GOOGLE_CLIENT_ID=your-google-client-id
 GOOGLE_CLIENT_SECRET=your-google-client-secret
 NEXTAUTH_SECRET=your-nextauth-secret        # generate: openssl rand -base64 32
 NEXTAUTH_URL=http://localhost:3000
-NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
 #### 3. Backend setup
@@ -77,7 +77,7 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
 cd ../backend
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # runtime deps + test/lint tools
 cp .env.example .env
 ```
 
@@ -131,7 +131,7 @@ habit-tracker/
 │   ├── hooks/                  # Custom React hooks (e.g. useSetting)
 │   └── tests/                  # Jest + Testing Library test files
 │
-├── backend/                    # FastAPI application (Python 3.11)
+├── backend/                    # FastAPI application (Python 3.12)
 │   ├── CLAUDE.md               # Backend Worker Agent guidance
 │   ├── domain/                 # Domain layer
 │   │   ├── enums.py            # Domain enumerations (GoalStatus, KPTType, SessionStatus)
@@ -398,7 +398,7 @@ Required Vercel environment variables:
 | `GOOGLE_CLIENT_SECRET` | Google Cloud Console |
 | `NEXTAUTH_SECRET` | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Your Vercel deployment URL |
-| `NEXT_PUBLIC_BACKEND_URL` | Railway backend URL |
+| `NEXT_PUBLIC_API_URL` | Railway backend URL |
 
 ### Backend — Railway
 

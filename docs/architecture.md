@@ -23,7 +23,7 @@ graph TB
     end
 
     subgraph Railway["Railway"]
-        FastAPI["FastAPI<br/>Python 3.11"]
+        FastAPI["FastAPI<br/>Python 3.12"]
     end
 
     subgraph Supabase["Supabase"]
@@ -320,7 +320,7 @@ graph TD
 
     subgraph BE_CI["Backend CI"]
         direction TB
-        B1["Setup Python 3.11"] --> B2["pip install -r requirements.txt"]
+        B1["Setup Python 3.12"] --> B2["pip install -r requirements-dev.txt"]
         B2 --> B3["flake8"]
         B3 --> B4["pytest"]
     end

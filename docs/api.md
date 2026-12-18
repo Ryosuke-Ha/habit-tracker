@@ -7,7 +7,7 @@
 | Environment | URL |
 |-------------|-----|
 | Local | `http://localhost:8000` |
-| Production | *(configured via Railway — set in `NEXT_PUBLIC_BACKEND_URL`)* |
+| Production | *(configured via Railway — set in `NEXT_PUBLIC_API_URL`)* |
 
 ### Authentication
 
@@ -64,7 +64,7 @@ const email = session?.user?.email; // "user@example.com"
 Pass the email as the `X-User-Email` header on every authenticated request:
 
 ```ts
-const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/persistent-todos`, {
+const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/persistent-todos`, {
   headers: {
     "X-User-Email": session.user.email,
   },
