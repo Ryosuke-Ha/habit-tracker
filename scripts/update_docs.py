@@ -53,7 +53,7 @@ def get_diff() -> str:
     diff = run(
         [
             "git", "diff", "HEAD~1", "HEAD", "--",
-            "frontend/", "backend/", "slack-bot/",
+            "frontend/", "backend/",
         ]
     )
     if len(diff) > MAX_DIFF_CHARS:
@@ -101,7 +101,6 @@ You are a documentation maintainer for a habit-tracking web application called h
 Tech stack:
 - Frontend : Next.js 14 (TypeScript, App Router), Tailwind CSS, NextAuth.js — deployed on Vercel
 - Backend  : FastAPI (Python 3.11), SQLAlchemy 2, Alembic, PostgreSQL on Supabase — deployed on Railway
-- Slack Bot: Python, Anthropic Claude API, PyGitHub — deployed on Railway
 - CI/CD    : GitHub Actions
 
 Your task:

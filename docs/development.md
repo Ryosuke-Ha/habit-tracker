@@ -97,7 +97,7 @@ alembic upgrade head
 
 #### 5. Start all services
 
-Open three terminal tabs:
+Open two terminal tabs:
 
 ```bash
 # Tab 1 — Backend (backend/)
@@ -106,10 +106,6 @@ uvicorn main:app --reload --port 8000
 
 # Tab 2 — Frontend (frontend/)
 npm run dev
-
-# Tab 3 — Slack Bot (optional, slack-bot/)
-source venv/bin/activate
-python main.py
 ```
 
 Open http://localhost:3000 in your browser.
@@ -170,16 +166,6 @@ habit-tracker/
 │       │   └── test_models.py        # Unit tests for domain model behavior
 │       └── repositories/
 │           └── test_repositories.py  # Unit tests for repository classes
-│
-├── slack-bot/                  # Slack Auto-Fix Bot (Python)
-│   ├── agent/
-│   │   ├── orchestrator.py     # Claude tool-use loop
-│   │   └── tools.py            # GitHub + Slack tool definitions
-│   ├── bot/
-│   │   └── slack_handler.py    # Slack event listener
-│   ├── config.py               # Environment variable loading
-│   ├── github_client.py        # PyGitHub wrapper
-│   └── main.py                 # Entry point (Slack Bolt + Socket Mode)
 │
 ├── .github/
 │   ├── ISSUE_TEMPLATE/         # GitHub issue templates
@@ -428,75 +414,9 @@ Required Railway environment variables:
 | `DATABASE_URL` | Supabase Transaction Pooler URI |
 | `FRONTEND_URL` | Your Vercel deployment URL |
 
-### Slack Bot — Railway
-
-The Slack Bot runs as a **separate Railway service** in the same project.
-
-- **Trigger:** push to `main` (same GitHub integration)
-- **Start command:** defined in `slack-bot/Procfile`
-- **Environment variables:** set per-service in Railway dashboard
-
-Required environment variables:
-
-| Variable | Value source |
-|----------|-------------|
-| `SLACK_BOT_TOKEN` | Slack API dashboard (`xoxb-...`) |
-| `SLACK_APP_TOKEN` | Slack API dashboard (`xapp-...`) |
-| `SLACK_CHANNEL_ID` | Slack channel ID |
-| `ANTHROPIC_API_KEY` | Anthropic Console |
-| `GITHUB_TOKEN` | GitHub Personal Access Token (`repo` scope) |
-| `GITHUB_REPO` | `Ryosuke-Ha/habit-tracker` |
-
 ---
 
-## 8. Slack Auto-Fix Bot Usage
-
-### Start the bot locally
-
-```bash
-cd slack-bot
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-# Edit .env with your tokens
-python main.py
-```
-
-You should see:
-
-```
-⚡ Slack Auto-Fix Bot starting...
-```
-
-The bot connects to Slack via Socket Mode — no public URL or webhook is required.
-
-### Send a command
-
-Mention the bot in the configured Slack channel (`SLACK_CHANNEL_ID`):
-
-```
-@habit-tracker-bot Fix the bug where the weekly chart shows the wrong week start
-@habit-tracker-bot Add a button to copy last week's Try items into this week's review
-@habit-tracker-bot Refactor the monthly stats endpoint to separate calculation logic into a helper function
-@habit-tracker-bot Update the README to mention the new Apple Watch feature
-```
-
-### How the bot processes a request
-
-1. **Receives** the Slack message and spawns a background thread
-2. **Investigates** the codebase using `get_file_content`, `list_files`, and `search_code` tools
-3. **Reports** the fix plan back to Slack before making any changes
-4. **Creates** a feature branch (`fix/YYYYMMDD-HHMMSS`)
-5. **Commits** the changes with `create_or_update_file`
-6. **Opens** a Pull Request and posts the PR URL to Slack
-7. **Polls** GitHub Actions CI every 30 seconds (up to 10 minutes)
-8. **Merges** the PR automatically when CI passes
-9. **Notifies** Slack of completion — Vercel and Railway deploy automatically
-
----
-
-## 9. Troubleshooting
+## 8. Troubleshooting
 
 ### Backend fails to start
 
@@ -545,16 +465,6 @@ If the error persists, check `alembic current` to see which revision is applied 
 
 ---
 
-### Slack bot not responding
-
-1. Confirm the bot is running (`⚡ Slack Auto-Fix Bot starting...` in logs)
-2. Check that `SLACK_BOT_TOKEN` starts with `xoxb-` and `SLACK_APP_TOKEN` starts with `xapp-`
-3. Confirm **Socket Mode** is enabled in the Slack app settings
-4. Confirm the bot is added to the target channel
-5. Check that `SLACK_CHANNEL_ID` matches the channel where you are sending messages
-
----
-
 ### Vercel build fails on CI
 
 The most common cause is a TypeScript error that only surfaces during `next build`. Run locally first:
@@ -599,7 +509,7 @@ The backend allows requests only from `FRONTEND_URL`. Make sure:
 
 ---
 
-## 10. Contributing
+## 9. Contributing
 
 ### Code style
 

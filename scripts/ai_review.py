@@ -63,7 +63,7 @@ def get_pr_diff() -> str:
         [
             "git", "diff", f"{base_sha}...{head_sha}",
             "--",
-            "frontend/", "backend/", "slack-bot/",
+            "frontend/", "backend/",
             ":!**/node_modules/**", ":!**/venv/**", ":!**/*.lock",
             ":!**/*.coverage", ":!**/tsconfig.tsbuildinfo",
         ],

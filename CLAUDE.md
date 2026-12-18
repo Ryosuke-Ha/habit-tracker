@@ -12,7 +12,7 @@ habit-tracker is an Atomic Habits-based habit management web app with AI coachin
 - Frontend: Next.js 14 (TypeScript, App Router) + Tailwind CSS
 - Backend: FastAPI (Python 3.11) + SQLAlchemy + Alembic
 - Database: PostgreSQL (Supabase)
-- Infrastructure: Vercel (Frontend) + Railway (Backend + Slack Bot)
+- Infrastructure: Vercel (Frontend) + Railway (Backend)
 - AI: Anthropic Claude API
 
 ## Key Commands
@@ -82,7 +82,6 @@ AIへデータを渡す際は以下の原則に従うこと。
 ### Authentication
 - Web: NextAuth.js (Google OAuth)
 - API: X-User-Email header (temporary, for development only)
-- Internal APIs: X-Internal-Key header
 
 ### Database
 - ORM: SQLAlchemy with Alembic migrations
@@ -100,7 +99,6 @@ AIへデータを渡す際は以下の原則に従うこと。
 | backend/models.py | SQLAlchemy models |
 | backend/database.py | Database connection |
 | backend/alembic/ | Database migrations |
-| slack-bot/ | Slack Auto-Fix Bot |
 | scripts/ | Utility scripts (doc update, AI review) |
 | .github/workflows/ | GitHub Actions CI/CD |
 
@@ -110,7 +108,7 @@ AIへデータを渡す際は以下の原則に従うこと。
 - Follow PEP8
 - Use type hints for all function arguments and return values
 - Use JST (UTC+9) for all datetime calculations, never UTC
-- Always use try/except for external API calls (Slack, Anthropic)
+- Always use try/except for external API calls (Anthropic)
 - Log errors with sufficient context (user_id, endpoint, error message)
 
 ### TypeScript (Frontend)

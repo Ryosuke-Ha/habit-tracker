@@ -4,7 +4,7 @@
 [![Frontend CI](https://github.com/Ryosuke-Ha/habit-tracker/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/Ryosuke-Ha/habit-tracker/actions/workflows/frontend-ci.yml)
 
 A personal habit management web app based on Atomic Habits principles.
-Features AI coaching, weekly/monthly retrospectives, Slack integration, and MCP integration.
+Features AI coaching, weekly/monthly retrospectives, and MCP integration.
 
 In daily use since March 2026.
 
@@ -43,7 +43,6 @@ No public demo — the app holds personal habit data.
 - Automatic transition to coaching after weekly retrospective
 
 ### Integrations
-- Slack Auto-Fix Bot (Claude-powered: reads error → commits fix → opens PR → monitors CI → auto-merges)
 - MCP integration (operate TODOs and check retrospectives from Claude.ai)
 
 ---
@@ -56,7 +55,7 @@ No public demo — the app holds personal habit data.
 | Backend | FastAPI (Python 3.11), SQLAlchemy, Alembic |
 | Database | PostgreSQL (Supabase) |
 | Auth | NextAuth.js (Google OAuth) |
-| Infrastructure | Vercel (Frontend) · Railway (Backend + Slack Bot) |
+| Infrastructure | Vercel (Frontend) · Railway (Backend) |
 | AI | Anthropic Claude API |
 | MCP | habit-tracker-mcp (separate repository) |
 
@@ -111,7 +110,7 @@ This keeps the computation close to the data and leaves the frontend as a pure r
 | TODO type invariants | Domain model (`models.py`) | Prevents invalid state at the object level |
 | Coaching session state machine | `CoachingSession.complete()` | Rejects double-completion before hitting the DB |
 | Weekly period calculation | `WeekPeriod` value object | Single source of truth; eliminates scattered date math |
-| Achievement rate | API layer (`WeeklyAchievementService`) | Shared by Web, Slack Bot, and MCP without duplication |
+| Achievement rate | API layer (`WeeklyAchievementService`) | Shared by Web and MCP without duplication |
 | Subtask progress | API response (serialiser) | Frontend receives ready-to-render data |
 | Input sanitisation | `utils/security.sanitize_user_input()` | Centralised; applied before any user text reaches Claude |
 
@@ -119,10 +118,10 @@ This keeps the computation close to the data and leaves the frontend as a pure r
 
 ## Design Decisions
 
-### 1. Single API consumed by Web, Slack, and MCP
+### 1. Single API consumed by Web and MCP
 
-All three surfaces call the same FastAPI endpoints with the same auth header (`X-API-Key`).
-The Web UI, the Slack Bot, and the MCP server are treated as equal clients.
+Both surfaces call the same FastAPI endpoints with the same auth header (`X-API-Key`).
+The Web UI and the MCP server are treated as equal clients.
 
 *Why:* Avoids logic drift between surfaces. A rule added to the API is immediately available
 everywhere — business logic lives in the API, not in the client.
@@ -160,26 +159,16 @@ never appears in the system prompt or tool definitions.
 This is a layered approach, not a complete defence — prompt injection at the model level
 remains an open research problem.
 
-### 5. PR auto-creation, auto-merge on CI pass
+### 5. PR auto-creation, manual merge after CI pass
 
 `auto-pr.yml` opens a PR automatically on every feature push.
-The Slack bot monitors CI and merges automatically once all checks pass (squash merge).
+AI Code Review and CI run on every PR; once all checks pass, the PR is merged by hand.
 
-*Why:* The gate here is the checks, not a person — AI Code Review runs on every
-PR and CI must pass before merge. A manual merge step would add a confirmation
-click without adding information: I wrote the request that triggered the change,
-and revert is cheap.
-
-Automation handles the mechanical work; the judgement moved from the merge button
-to the conditions this trade-off depends on:
-
-- **Single developer.** There is no reviewer for a manual step to route to.
-- **CI defines the quality floor.** Passing checks is the bar being enforced.
-- **Revert is cheap.** Nothing that ships this way is irreversible in production.
-
-This stops holding as soon as any of those change — a second contributor, a gap in
-what CI covers, or a change that revert cannot undo (a migration, for example).
-At that point the merge step comes back.
+*Why:* Auto-merge used to be handled by a Slack bot that watched CI and squash-merged
+on success. The bot was retired ([#118](https://github.com/Ryosuke-Ha/habit-tracker/issues/118)),
+and the merge step stayed manual on purpose: the merge button is where changes that
+revert cannot undo — DB migrations, for example — get a deliberate confirmation.
+CI still defines the quality floor; the manual step only decides *when* a passing change ships.
 
 ### 6. Lazy log generation, not batch
 
@@ -229,40 +218,18 @@ but would not scale to a large dataset without a dedicated `streak` column updat
 ```mermaid
 graph TD
     A[Web UI / Next.js] --> D[FastAPI / Railway]
-    C[Slack Bot / Railway] --> D
     E[Claude.ai via MCP] --> F[habit-tracker-mcp / Railway]
     F --> D
     D --> G[(PostgreSQL / Supabase)]
     D --> H[Anthropic Claude API]
 ```
 
-### Slack Auto-Fix Bot Sequence
-
-```mermaid
-sequenceDiagram
-    participant S as Slack
-    participant B as Slack Bot
-    participant C as Claude
-    participant G as GitHub
-    participant CI as GitHub Actions
-
-    S->>B: Error message posted
-    B->>C: Analyse error + codebase
-    C->>G: Commit fix to feature branch
-    G->>CI: Trigger CI
-    CI-->>B: CI result
-    B->>G: Open PR (if CI passes)
-    G->>CI: Run full CI suite
-    CI-->>G: All checks pass
-    G->>G: Auto-merge to main
-```
-
 ---
 
 ## Getting Started
 
-See [docs/SETUP.md](docs/SETUP.md) for full environment variable reference,
-Slack Bot setup, and GitHub Actions secrets configuration.
+See [docs/SETUP.md](docs/SETUP.md) for full environment variable reference
+and GitHub Actions secrets configuration.
 
 ### Quick Start
 

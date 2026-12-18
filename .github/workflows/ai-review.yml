@@ -6,8 +6,6 @@ on:
     paths:
       - 'frontend/**'
       - 'backend/**'
-      - 'mobile/**'
-      - 'slack-bot/**'
 
 jobs:
   ai-review:

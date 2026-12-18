@@ -24,7 +24,6 @@ assignees: ''
 - [ ] Frontend
 - [ ] Backend
 - [ ] DB（マイグレーション必要）
-- [ ] Slack Bot
 
 ---
 
