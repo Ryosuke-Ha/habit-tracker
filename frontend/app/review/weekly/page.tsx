@@ -116,7 +116,8 @@ export default function WeeklyReviewPage() {
   const [savingId, setSavingId] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
-  const isKPTMutating = useRef(false);
+  // 実行中の KPT 操作の件数。0 より大きい間は SWR の更新でローカル state を上書きしない
+  const pendingKPTMutations = useRef(0);
 
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
   const [aiCreatedAt, setAiCreatedAt] = useState<string | null>(null);
@@ -134,7 +135,7 @@ export default function WeeklyReviewPage() {
   // KPT操作中はSWRの更新を無視する（古いDBデータでローカルstateが上書きされるのを防ぐ）
   useEffect(() => {
     if (swrData) {
-      if (isKPTMutating.current) return;
+      if (pendingKPTMutations.current > 0) return;
       setReview(swrData.review);
       setPrevTryItems(swrData.prevTryItems);
     }
@@ -188,6 +189,17 @@ export default function WeeklyReviewPage() {
     }
   }
 
+  // KPT 操作の成功後に最新データを取り直す。
+  // 他の KPT 操作が実行中なら反映はその操作に任せ、最後の操作だけが結果を反映する。
+  async function syncAfterKPTMutation() {
+    invalidateSWRCache(weekCacheKey);
+    const fresh = await revalidate();
+    if (fresh && pendingKPTMutations.current === 1) {
+      setReview(fresh.review);
+      setPrevTryItems(fresh.prevTryItems);
+    }
+  }
+
   async function handleAdd() {
     if (!addingType || !newContent.trim() || !review) return;
     const userEmail = session!.user!.email!;
@@ -196,7 +208,7 @@ export default function WeeklyReviewPage() {
     const reviewId = review.id;
     const tempId = -Date.now();
     const tempItem: KPTItem = { id: tempId, review_id: reviewId, type, content, is_completed: false, created_at: new Date().toISOString() };
-    isKPTMutating.current = true;
+    pendingKPTMutations.current += 1;
     setReview((prev) => prev ? { ...prev, kpt_items: [...prev.kpt_items, tempItem] } : prev);
     setNewContent("");
     setAddingType(null);
@@ -206,33 +218,37 @@ export default function WeeklyReviewPage() {
         headers: { "X-User-Email": userEmail },
         body: JSON.stringify({ type, content }),
       });
+      if (!res.ok) throw new Error(`Failed to add KPT item: ${res.status}`);
       const item: KPTItem = await res.json();
       setReview((prev) => prev ? { ...prev, kpt_items: prev.kpt_items.map((i) => (i.id === tempId ? item : i)) } : prev);
-      invalidateSWRCache(weekCacheKey);
-      revalidate();
+      await syncAfterKPTMutation();
     } catch {
       setReview((prev) => prev ? { ...prev, kpt_items: prev.kpt_items.filter((i) => i.id !== tempId) } : prev);
     } finally {
-      isKPTMutating.current = false;
+      pendingKPTMutations.current -= 1;
     }
   }
 
   async function handleToggleComplete(item: KPTItem) {
     const userEmail = session!.user!.email!;
+    pendingKPTMutations.current += 1;
     setReview((prev) =>
       prev ? { ...prev, kpt_items: prev.kpt_items.map((i) => (i.id === item.id ? { ...i, is_completed: !i.is_completed } : i)) } : prev
     );
     try {
-      await apiFetch(`/reviews/weekly/${item.review_id}/kpt/${item.id}`, {
+      const res = await apiFetch(`/reviews/weekly/${item.review_id}/kpt/${item.id}`, {
         method: "PUT",
         headers: { "X-User-Email": userEmail },
         body: JSON.stringify({ is_completed: !item.is_completed }),
       });
+      if (!res.ok) throw new Error(`Failed to update KPT item: ${res.status}`);
       invalidateSWRCache(weekCacheKey);
     } catch {
       setReview((prev) =>
         prev ? { ...prev, kpt_items: prev.kpt_items.map((i) => (i.id === item.id ? item : i)) } : prev
       );
+    } finally {
+      pendingKPTMutations.current -= 1;
     }
   }
 
@@ -243,7 +259,7 @@ export default function WeeklyReviewPage() {
     const prevItem = review?.kpt_items.find((i) => i.id === itemId);
     const reviewId = review?.id;
     if (!reviewId) return;
-    isKPTMutating.current = true;
+    pendingKPTMutations.current += 1;
     setReview((prev) =>
       prev ? { ...prev, kpt_items: prev.kpt_items.map((i) => (i.id === itemId ? { ...i, content } : i)) } : prev
     );
@@ -255,19 +271,19 @@ export default function WeeklyReviewPage() {
         headers: { "X-User-Email": userEmail },
         body: JSON.stringify({ content }),
       });
+      if (!res.ok) throw new Error(`Failed to update KPT item: ${res.status}`);
       const updated: KPTItem = await res.json();
       setReview((prev) =>
         prev ? { ...prev, kpt_items: prev.kpt_items.map((i) => (i.id === updated.id ? updated : i)) } : prev
       );
-      invalidateSWRCache(weekCacheKey);
-      revalidate();
+      await syncAfterKPTMutation();
     } catch {
       if (prevItem) setReview((prev) =>
         prev ? { ...prev, kpt_items: prev.kpt_items.map((i) => (i.id === itemId ? prevItem : i)) } : prev
       );
     } finally {
       setSavingId(null);
-      isKPTMutating.current = false;
+      pendingKPTMutations.current -= 1;
     }
   }
 
@@ -276,21 +292,21 @@ export default function WeeklyReviewPage() {
     const reviewId = review?.id;
     if (!reviewId) return;
     const prevItems = review?.kpt_items ?? [];
-    isKPTMutating.current = true;
+    pendingKPTMutations.current += 1;
     setReview((prev) =>
       prev ? { ...prev, kpt_items: prev.kpt_items.filter((i) => i.id !== itemId) } : prev
     );
     try {
-      await apiFetch(`/reviews/weekly/${reviewId}/kpt/${itemId}`, {
+      const res = await apiFetch(`/reviews/weekly/${reviewId}/kpt/${itemId}`, {
         method: "DELETE",
         headers: { "X-User-Email": userEmail },
       });
-      invalidateSWRCache(weekCacheKey);
-      revalidate();
+      if (!res.ok) throw new Error(`Failed to delete KPT item: ${res.status}`);
+      await syncAfterKPTMutation();
     } catch {
       setReview((prev) => prev ? { ...prev, kpt_items: prevItems } : prev);
     } finally {
-      isKPTMutating.current = false;
+      pendingKPTMutations.current -= 1;
     }
   }
 
