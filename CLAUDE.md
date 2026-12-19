@@ -101,6 +101,8 @@ AIへデータを渡す際は以下の原則に従うこと。
 | backend/alembic/ | Database migrations |
 | scripts/ | Utility scripts (doc update, AI review) |
 | .github/workflows/ | GitHub Actions CI/CD |
+| docs/ | Design docs: api.md, database.md, architecture.md, development.md |
+| .claude/skills/ | Claude Code skills (implement-issue) |
 
 ## Coding Rules
 
@@ -143,14 +145,16 @@ Never commit actual values. Use the Vercel dashboard for production secrets.
 - feature/issue-{番号}-{概要}: 新機能
 - fix/issue-{番号}-{概要}: バグ修正
 - refactor/issue-{番号}-{概要}: リファクタリング
+- docs/issue-{番号}-{概要}: ドキュメント
 
 ### Flow
 1. GitHub Issueを作成（要件定義・設計・工数見積もり）
 2. ブランチを作成: feature/issue-{番号}-{概要}
 3. 実装（Claude Codeに「Issue #〇〇を実装して」と投げる）
-4. PRを作成（Issueと紐づけ: closes #〇〇）
+4. push → auto-pr.yml がPRを自動作成（本文に closes #〇〇 を入れる）
 5. CIが通ることを確認
-6. mainへマージ → 自動デプロイ
+6. mainへ手動マージ → Vercelへ自動デプロイ
+7. マイグレーションを含む場合は、マージ後にSupabaseへ手動で `alembic upgrade head`
 
 ### When to Skip Full Flow
 軽微な修正（設計書更新不要）:
@@ -164,10 +168,14 @@ Never commit actual values. Use the Vercel dashboard for production secrets.
 - 複数コンポーネントにまたがる変更
 
 ### Claude Code Usage
-実装時は以下の形式でClaude Codeに投げる:
-「Issue #〇〇を実装してください。
- 設計はIssueのコメントを参照してください。
- CLAUDE.mdのルールに従ってください。」
+Issueの実装は `/implement-issue 〇〇` を使う（「Issue #〇〇を実装して」でも起動する）。
+要件確認・ブランチ作成・設計書の参照・テスト/lint・設計書更新・PR作成までを
+.claude/skills/implement-issue/SKILL.md の手順どおりに進める。
+
+設計書（docs/）を読むタイミング:
+- エンドポイントの追加・変更 → docs/api.md
+- models.py・マイグレーション → docs/database.md
+- 複数レイヤーにまたがる変更 → docs/architecture.md
 
 ## Multi-Agent Development
 

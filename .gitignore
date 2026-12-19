@@ -21,8 +21,8 @@ frontend/node_modules/
 # macOS
 .DS_Store
 
-# Claude Code
-.claude/
+# Claude Code (personal settings only; skills and shared notes are tracked)
+.claude/settings.local.json
 
 # Coverage
 .coverage
