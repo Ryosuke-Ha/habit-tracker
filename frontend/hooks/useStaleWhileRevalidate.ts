@@ -11,7 +11,11 @@ interface SWRResult<T> {
   isLoading: boolean
   isValidating: boolean
   error: string | null
-  revalidate: () => Promise<void>
+  /**
+   * Fetches fresh data. Resolves to the fresh data, or null when the fetch
+   * failed or was superseded by a newer revalidate call.
+   */
+  revalidate: () => Promise<T | null>
 }
 
 interface CacheEntry<T> {
@@ -108,18 +112,29 @@ export function useStaleWhileRevalidate<T>({
     fetcherRef.current = fetcher
   }, [fetcher])
 
-  const revalidate = useCallback(async () => {
+  // 最後に開始した revalidate の番号。並行して走った revalidate のうち、
+  // 遅れて返ってきた古い応答で新しいデータを上書きしないために使う。
+  const latestRequestIdRef = useRef(0)
+
+  const revalidate = useCallback(async (): Promise<T | null> => {
+    const requestId = ++latestRequestIdRef.current
+    const isLatest = (): boolean => requestId === latestRequestIdRef.current
     setIsValidating(true)
     try {
       const fresh = await fetcherRef.current()
+      if (!isLatest()) return null
       setData(fresh)
       setToCache(key, fresh, ttlMs)
       setError(null)
+      return fresh
     } catch {
-      setError("データの取得に失敗しました")
+      if (isLatest()) setError("データの取得に失敗しました")
+      return null
     } finally {
-      setIsValidating(false)
-      setIsLoading(false)
+      if (isLatest()) {
+        setIsValidating(false)
+        setIsLoading(false)
+      }
     }
   }, [key, ttlMs])
 
